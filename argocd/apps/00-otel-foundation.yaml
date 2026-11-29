@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: git@github.com:luisorlandosolis/dev-ops-13.5-unified-telemetry-observability-platform.git
     targetRevision: main
-    path: manifests/operator
+    path: manifests/foundation
     directory:
       exclude: "values.yaml"
   destination:
