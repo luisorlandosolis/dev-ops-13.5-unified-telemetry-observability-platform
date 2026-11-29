@@ -13,6 +13,7 @@ spec:
       targetRevision: 0.74.3
       helm:
         releaseName: opentelemetry-operator
+        skipSchemaValidation: true
         valueFiles:
           - $values/manifests/operator/values.yaml
     - repoURL: git@github.com:luisorlandosolis/dev-ops-13.5-unified-telemetry-observability-platform.git
