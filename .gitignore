@@ -1,0 +1,6 @@
+.env*
+*.kubeconfig
+*.bak
+.DS_Store
+overlays/local/
+secrets/
