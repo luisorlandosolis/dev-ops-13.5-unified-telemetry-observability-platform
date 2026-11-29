@@ -1,0 +1,11 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: observability-selfsigned-issuer
+  namespace: observability
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    app.kubernetes.io/part-of: dev-ops-13.5
+spec:
+  selfSigned: {}
