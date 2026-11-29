@@ -1,4 +1,4 @@
-commonLabels:
+additionalLabels:
   application: opentelemetry-operator
   environment: prod
   owner: platform-engineering
