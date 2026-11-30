@@ -11,12 +11,12 @@ spec:
   mode: daemonset
   serviceAccount: otel-collector
   tolerations:
-      - operator: Exists
+  - operator: Exists
   env:
-    - name: K8S_NODE_IP
-      valueFrom:
-        fieldRef:
-          fieldPath: status.hostIP
+  - name: K8S_NODE_IP
+    valueFrom:
+      fieldRef:
+        fieldPath: status.hostIP
   resources:
     requests:
       cpu: 50m
@@ -25,14 +25,14 @@ spec:
       cpu: 200m
       memory: 128Mi
   volumes:
-      - name: hostfs
-      hostPath:
-        path: /
+  - name: hostfs
+    hostPath:
+      path: /
   volumeMounts:
-      - name: hostfs
-      mountPath: /hostfs
-      readOnly: true
-      mountPropagation: HostToContainer
+  - name: hostfs
+    mountPath: /hostfs
+    readOnly: true
+    mountPropagation: HostToContainer
   config:
     receivers:
       hostmetrics:
@@ -50,7 +50,7 @@ spec:
       kubeletstats:
         collection_interval: 30s
         auth_type: serviceAccount
-        endpoint: "https://${env:K8S_NODE_IP}:10250"
+        endpoint: https://${env:K8S_NODE_IP}:10250
         insecure_skip_verify: true
     processors:
       memory_limiter:
@@ -58,19 +58,27 @@ spec:
         limit_mib: 96
         spike_limit_mib: 24
       resourcedetection:
-        detectors: [env, system]
+        detectors:
+        - env
+        - system
         timeout: 2s
       batch:
         send_batch_size: 500
         timeout: 10s
     exporters:
       otlp:
-        endpoint: "otel-cluster-gateway-collector.observability.svc.cluster.local:4317"
+        endpoint: otel-cluster-gateway-collector.observability.svc.cluster.local:4317
         tls:
           insecure: true
     service:
       pipelines:
         metrics:
-          receivers: [hostmetrics, kubeletstats]
-          processors: [memory_limiter, resourcedetection, batch]
-          exporters: [otlp]
+          receivers:
+          - hostmetrics
+          - kubeletstats
+          processors:
+          - memory_limiter
+          - resourcedetection
+          - batch
+          exporters:
+          - otlp
