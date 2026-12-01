@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: otel-otlp-external-ingress
+  namespace: observability
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: "GRPC"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+  labels:
+    application: otel-collector
+    component: external-otlp-ingress
+    environment: prod
+    owner: platform-engineering
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: otel-otlp.<CLUSTER_DOMAIN>
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: otel-lb-tier-collector
+                port:
+                  number: 4317

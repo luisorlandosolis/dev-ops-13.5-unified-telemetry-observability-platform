@@ -1,0 +1,47 @@
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: otel-k8s-cluster
+  namespace: observability
+  labels:
+    application: otel-collector
+    component: cluster-receiver
+    environment: prod
+    owner: platform-engineering
+spec:
+  mode: deployment
+  replicas: 1
+  serviceAccount: otel-collector
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+  config:
+    receivers:
+      k8s_cluster:
+        auth_type: serviceAccount
+        collection_interval: 30s
+        node_conditions_to_report: [Ready, MemoryPressure, DiskPressure, PIDPressure]
+        allocatable_types_to_report: [cpu, memory, storage, ephemeral-storage]
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_mib: 96
+        spike_limit_mib: 24
+      batch:
+        send_batch_size: 500
+        timeout: 10s
+    exporters:
+      otlp/gateway:
+        endpoint: otel-cluster-gateway-collector.observability.svc.cluster.local:4317
+        tls:
+          insecure: true
+    service:
+      pipelines:
+        metrics:
+          receivers: [k8s_cluster]
+          processors: [memory_limiter, batch]
+          exporters: [otlp/gateway]

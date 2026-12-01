@@ -1,0 +1,62 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: observability-otlp-ingress-isolation
+  namespace: observability
+  labels:
+    application: opentelemetry-platform
+    component: zero-trust-governance
+    environment: prod
+    owner: platform-engineering
+spec:
+  podSelector:
+    matchLabels:
+      application: otel-collector
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: observability-backends-isolation
+  namespace: observability
+  labels:
+    application: opentelemetry-platform
+    component: zero-trust-governance
+    environment: prod
+    owner: platform-engineering
+spec:
+  podSelector:
+    matchExpressions:
+      - key: application
+        operator: In
+        values:
+          - tempo
+          - loki
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              application: otel-collector
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 3100
+        - protocol: TCP
+          port: 3200
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318

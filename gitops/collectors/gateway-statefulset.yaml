@@ -1,0 +1,119 @@
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: otel-cluster-gateway
+  namespace: observability
+  labels:
+    application: otel-collector
+    component: gateway
+    environment: prod
+    owner: platform-engineering
+spec:
+  mode: statefulset
+  replicas: 2
+  serviceAccount: otel-collector
+  envFrom:
+    - secretRef:
+        name: otel-gateway-secrets
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  config:
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_mib: 400
+        spike_limit_mib: 80
+      k8sattributes:
+        auth_type: serviceAccount
+        passthrough: false
+        extract:
+          metadata:
+            - k8s.pod.name
+            - k8s.pod.uid
+            - k8s.deployment.name
+            - k8s.namespace.name
+            - k8s.node.name
+        pod_association:
+          - sources:
+              - from: resource_attribute
+                name: k8s.pod.ip
+          - sources:
+              - from: connection
+      tail_sampling:
+        decision_wait: 10s
+        num_traces: 50000
+        expected_new_traces_per_sec: 100
+        policies:
+          - name: error-status-policy
+            type: status_code
+            status_code:
+              status_codes: [ERROR]
+          - name: http-5xx-policy
+            type: numeric_attribute
+            numeric_attribute:
+              key: http.response.status_code
+              min_value: 500
+              max_value: 599
+          - name: high-latency-policy
+            type: latency
+            latency:
+              threshold_ms: 1000
+          - name: baseline-probabilistic-policy
+            type: probabilistic
+            probabilistic:
+              sampling_percentage: 10
+      batch:
+        send_batch_size: 1000
+        timeout: 5s
+    connectors:
+      spanmetrics:
+        histogram:
+          explicit:
+            buckets: [5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s, 10s]
+        dimensions:
+          - name: http.request.method
+          - name: http.response.status_code
+          - name: service.namespace
+        exemplars:
+          enabled: true
+    exporters:
+      prometheusremotewrite:
+        endpoint: "${env:PROMETHEUS_REMOTE_WRITE_URL}"
+        tls:
+          insecure: true
+        resource_to_telemetry_conversion:
+          enabled: true
+      otlp/tempo:
+        endpoint: tempo.observability.svc.cluster.local:4317
+        tls:
+          insecure: true
+      otlphttp/loki:
+        endpoint: http://loki.observability.svc.cluster.local:3100/otlp
+        tls:
+          insecure: true
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, k8sattributes, tail_sampling, batch]
+          exporters: [otlp/tempo, spanmetrics]
+        metrics:
+          receivers: [otlp, spanmetrics]
+          processors: [memory_limiter, k8sattributes, batch]
+          exporters: [prometheusremotewrite]
+        logs:
+          receivers: [otlp]
+          processors: [memory_limiter, k8sattributes, batch]
+          exporters: [otlphttp/loki]

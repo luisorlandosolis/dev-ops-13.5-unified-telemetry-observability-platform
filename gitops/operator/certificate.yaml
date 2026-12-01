@@ -1,0 +1,33 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: observability-selfsigned-issuer
+  namespace: observability
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    application: opentelemetry-platform
+    environment: prod
+    owner: platform-engineering
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: opentelemetry-operator-webhook-cert
+  namespace: observability
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  labels:
+    application: opentelemetry-operator
+    environment: prod
+    owner: platform-engineering
+spec:
+  secretName: opentelemetry-operator-controller-manager-service-cert
+  dnsNames:
+    - opentelemetry-operator-webhook-service.observability.svc
+    - opentelemetry-operator-webhook-service.observability.svc.cluster.local
+  issuerRef:
+    name: observability-selfsigned-issuer
+    kind: Issuer
