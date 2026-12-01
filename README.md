@@ -184,12 +184,19 @@ curl -s 'http://<PROMETHEUS_HOST>:9090/api/v1/label/__name__/values' | grep -o '
 ~~~text
 dev-ops-13.5-unified-telemetry-observability-platform/
 ├── argocd/
-│   └── apps/                                  # ArgoCD Application definitions
-│       ├── 00-observability-namespace.yaml    # Target observability namespace sync
-│       ├── 00-otel-foundation.yaml            # cert-manager & self-signed PKI issuers
-│       ├── 01-otel-operator.yaml              # OpenTelemetry Operator deployment
-│       └── 02-otel-collectors.yaml            # Collector RBAC, CRDs & ingress reconciliation
-├── manifests/
+│   ├── root-app.yaml                          # App-of-Apps root controller (Phases 1–5)
+│   ├── apps/                                  # Active Phase 1–2 ArgoCD Applications (Synced / Healthy)
+│   │   ├── 00-observability-namespace.yaml    # Target observability namespace sync
+│   │   ├── 00-otel-foundation.yaml            # cert-manager & self-signed PKI issuers
+│   │   ├── 01-otel-operator.yaml              # OpenTelemetry Operator deployment
+│   │   └── 02-otel-collectors.yaml            # Collector RBAC, CRDs & ingress reconciliation
+│   └── applications/                          # Staged Full-Stack ArgoCD Applications (Phases 1–5)
+│       ├── 00-observability-namespace.yaml
+│       ├── 01-otel-operator.yaml
+│       ├── 02-otel-collectors.yaml
+│       ├── 03-telemetry-backends.yaml
+│       └── 04-instrumentation-governance.yaml
+├── manifests/                                 # Active Phase 1–2 Live Cluster Manifests
 │   ├── foundation/
 │   │   ├── 00-namespace.yaml                  # observability namespace definition
 │   │   └── 01-selfsigned-issuer.yaml          # cert-manager ClusterIssuer / Issuer
@@ -203,19 +210,40 @@ dev-ops-13.5-unified-telemetry-observability-platform/
 │       ├── 01-cluster-gateway.yaml            # OpenTelemetryCollector (mode: statefulset)
 │       ├── 02-node-agent.yaml                 # OpenTelemetryCollector (mode: daemonset)
 │       └── otlp-ingress.yaml                  # OTLP ingestion routing
+├── gitops/                                    # Staged Phase 3–5 Full-Stack Manifests
+│   ├── operator/
+│   │   ├── certificate.yaml                   # Private CA webhook TLS certificate
+│   │   └── values.yaml                        # Operator values
+│   ├── collectors/
+│   │   ├── node-agent-daemonset.yaml          # Edge DaemonSet collector
+│   │   ├── cluster-collector.yaml             # Single-writer K8s event collector
+│   │   ├── lb-tier-deployment.yaml            # Tier-1 TraceID load-balancing collector
+│   │   ├── gateway-headless-svc.yaml          # Headless Service (clusterIP: None) for TraceID hashing
+│   │   └── gateway-statefulset.yaml           # Tier-2 tail-sampling StatefulSet gateway
+│   ├── backends/
+│   │   ├── tempo.yaml                         # Grafana Tempo distributed tracing backend
+│   │   ├── loki.yaml                          # Grafana Loki log aggregation backend
+│   │   └── grafana-datasources.yaml           # Correlated Prometheus/Tempo/Loki datasources
+│   ├── instrumentation/
+│   │   ├── python-instrumentation.yaml        # Zero-code Python OTel SDK auto-instrumentation
+│   │   └── nginx-otel-config.yaml             # NGINX Ingress OTLP trace propagation
+│   └── governance/
+│       ├── network-policies.yaml              # Namespace-scoped NetworkPolicy (:4317 / :4318)
+│       └── otel-ingress.yaml                  # External OTLP ingress routing
 ├── dashboards/
 │   └── kubernetes-unified-telemetry.json      # 10-panel Grafana dashboard JSON (UID: devops-13-5-k8s)
 ├── docs/
-│   ├── images/                                # Sanitized Grafana & ArgoCD verification captures
 │   ├── build-plan.md                          # Phased architecture & rollout specification
-│   └── telemetry-attribute-catalog.md         # Standardized k8sattributes & resource schema
+│   ├── telemetry-attribute-catalog.md         # Standardized k8sattributes & resource schema
+│   ├── discovery/                             # Cluster & telemetry discovery notes
+│   └── runbooks/                              # Operational & troubleshooting runbooks
 └── README.md
-~~~
+~~
 
-| Phase | Milestone | Target Manifests / Scope | Status |
+| Phase | Milestone | Repository Manifests | Status |
 | :--- | :--- | :--- | :--- |
 | **Phase 1** | Operator & PKI Foundation | `argocd/apps/00-*`, `01-*`, `manifests/foundation/*`, `manifests/operator/*` | **Completed & Verified** |
-| **Phase 2** | Edge Node Agent, Gateway & Unified Metrics | `manifests/collectors/*`, `dashboards/kubernetes-unified-telemetry.json` | **Completed & Verified** |
-| **Phase 3** | Tier-1 LB & Tier-2 Tail-Sampling Gateway | Headless Service (`clusterIP: None`), `loadbalancing` exporter (`routing_key: traceID`), `tail_sampling` | Planned |
-| **Phase 4** | Tempo, Loki, & `spanmetrics` RED Integration | External monitoring host Tempo & Loki deployment, `filelog` receiver, `traces_spanmetrics_calls_total` | Planned |
-| **Phase 5** | Auto-Instrumentation, Edge Tracing, & Governance | Python OTel SDK injection (`parentbased_always_on`), NGINX `traceparent`, `:4317`/`:4318` `NetworkPolicy` | Planned |
+| **Phase 2** | Edge Node Agent, Gateway & Unified Metrics | `argocd/apps/02-*`, `manifests/collectors/*`, `dashboards/kubernetes-unified-telemetry.json` | **Completed & Verified** |
+| **Phase 3** | Tier-1 LB & Tier-2 Tail-Sampling Gateway | `gitops/collectors/lb-tier-deployment.yaml`, `gateway-headless-svc.yaml`, `gateway-statefulset.yaml` | Staged (Activation Pending) |
+| **Phase 4** | Tempo, Loki, & `spanmetrics` RED Integration | `argocd/applications/03-telemetry-backends.yaml`, `gitops/backends/*` | Staged (Activation Pending) |
+| **Phase 5** | Auto-Instrumentation, Edge Tracing, & Governance | `argocd/applications/04-instrumentation-governance.yaml`, `gitops/instrumentation/*`, `gitops/governance/*` | Staged (Activation Pending) |
