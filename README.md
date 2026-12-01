@@ -4,6 +4,8 @@
 
 ---
 
+![System Architecture Diagram](docs/images/system-architecture.jpg)
+
 ## 1. Overview & Executive Summary
 
 Modern platform engineering requires deterministic correlation between infrastructure health, distributed request traces, and structured logs without introducing circular failure modes.
@@ -149,11 +151,16 @@ Grants the `otel-collector` ServiceAccount cluster-wide read permissions require
 
 ## 7. Validation & Behavioral Proof
 
+![ArgoCD OpenTelemetry Collectors Synced](docs/images/otel-collectors-synced.jpg)
+
+
 * **[Phase 1 — Webhook & Admission Control (Verified)]:** `cert-manager` self-signed and webhook PKI certificates issued (`Ready=True`) and `opentelemetry.io/v1beta1` CRDs reconciled cleanly in `observability`.
 * **[Phase 2 — Edge & Gateway Metrics Pipeline (Verified)]:** `otel-node-agent` DaemonSet running `3/3` across `control-01`, `worker-01`, and `worker-02`; `otel-cluster-gateway` StatefulSet running `1/1` and exporting `k8s_*` and `system_*` metrics to Prometheus (`3` nodes, `72` pods live in Grafana).
 * **[Phase 3 — Headless DNS Routing & Tail Sampling (Planned)]:** Verify `otel-gateway-headless` resolves individual StatefulSet pod endpoints, 100% of injected HTTP 500/latency spans are retained in Tempo, and healthy HTTP 200 traces sample at 10%.
 * **[Phase 4 — Storage Persistence & RED Metrics (Planned)]:** Validate Tempo/Loki storage persistence across pod restarts and confirm `traces_spanmetrics_calls_total` populates in Prometheus.
 * **[Phase 5 — End-to-End Trace Propagation & Network Isolation (Planned)]:** Verify mutating webhook injects `OTEL_*` variables into instrumented pods, NGINX edge `traceparent` headers propagate end-to-end, and unauthorized cross-namespace traffic on `:4317`/`:4318` is blocked by `NetworkPolicy`.
+
+![Kubernetes Observability Namespace Pods](docs/images/kubectl-observability-pods.jpg)
 
 ### Live Verification Commands
 ```bash
