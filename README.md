@@ -6,6 +6,13 @@
 
 ![System Architecture Diagram](docs/images/system-architecture.jpg)
 
+![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=flat&logo=kubernetes&logoColor=white)
+![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-000000?style=flat&logo=opentelemetry&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=flat&logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-F46800?style=flat&logo=grafana&logoColor=white)
+![ArgoCD](https://img.shields.io/badge/ArgoCD-EF7B4D?style=flat&logo=argo&logoColor=white)
+![cert-manager](https://img.shields.io/badge/cert--manager-326CE5?style=flat&logo=kubernetes&logoColor=white)
+
 ## 1. Overview & Executive Summary
 
 Modern platform engineering requires deterministic correlation between infrastructure health, distributed request traces, and structured logs without introducing circular failure modes.
